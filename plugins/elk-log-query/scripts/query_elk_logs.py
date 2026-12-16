@@ -11,9 +11,11 @@ import argparse
 import base64
 import json
 import os
+import socket
 import sys
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
 from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.error import HTTPError, URLError
@@ -273,6 +275,11 @@ def handle_tool_call(message: Dict[str, object]) -> Dict[str, object]:
         }
     except RuntimeError as error:
         return build_tool_error_response(request_id, str(error))
+    except json.JSONDecodeError:
+        return build_tool_error_response(request_id, "ELK 返回了无效的 JSON 响应")
+    except Exception as error:
+        # 单次请求异常不能中止 stdio 服务，也不要把响应正文或凭据写入错误消息。
+        return build_tool_error_response(request_id, f"ELK 查询异常（{type(error).__name__}）")
 
 
 def execute_query(
@@ -308,8 +315,16 @@ def execute_query(
     except HTTPError as error:
         error_body = error.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"请求 ELK 失败，HTTP {error.code}\n{error_body}")
-    except URLError as error:
-        raise RuntimeError(f"请求 ELK 失败：{error}")
+    except (OSError, HTTPException) as error:
+        # 建连异常可能被 urllib 包装，读取响应时的超时和断连则会直接抛出。
+        reason = error.reason if isinstance(error, URLError) else error
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            raise RuntimeError(
+                f"请求 ELK 超时（{environment_config['name']}，{timeout_seconds} 秒），请缩小查询时间范围后重试"
+            ) from error
+        if isinstance(reason, (ConnectionError, HTTPException)):
+            raise RuntimeError(f"ELK 连接失败（{type(reason).__name__}），请重试") from error
+        raise RuntimeError(f"请求 ELK 失败：{error}") from error
 
 
 def resolve_environment_config(environment: Optional[str]) -> Dict[str, object]:

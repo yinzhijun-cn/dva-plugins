@@ -16,7 +16,7 @@
       "username": "elastic",
       "password": "YOUR_ELK_PASSWORD",
       "indexPattern": "app-*",
-      "timeoutSeconds": 15
+      "timeoutSeconds": 60
     }
   }
 }
