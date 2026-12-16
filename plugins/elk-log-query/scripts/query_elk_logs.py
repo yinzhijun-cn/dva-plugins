@@ -26,11 +26,10 @@ DEFAULT_SIZE = 50
 DEFAULT_ACCESS_MODE = "es"
 DEFAULT_KIBANA_PROXY_PATH = "/api/console/proxy"
 SERVER_NAME = "elk-log-query"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 TOOL_NAME = "query_elk_logs"
-SCRIPT_DIR = Path(__file__).resolve().parent
-PLUGIN_ROOT_DIR = SCRIPT_DIR.parent
-ENVIRONMENTS_FILE_PATH = PLUGIN_ROOT_DIR / "configs" / "environments.json"
+DATA_DIR = Path(os.environ.get("PLUGIN_DATA", Path(__file__).resolve().parent.parent))
+ENVIRONMENTS_FILE_PATH = DATA_DIR / "configs" / "environments.json"
 
 
 def parse_args() -> argparse.Namespace:
@@ -707,34 +706,16 @@ def build_tool_error_response(request_id: object, message: str) -> Dict[str, obj
 
 
 def read_mcp_message() -> Optional[Dict[str, object]]:
-    """读取一条带 Content-Length 头的 MCP 消息"""
-    content_length = None
-    while True:
-        header_line = sys.stdin.buffer.readline()
-        if not header_line:
-            return None
-
-        if header_line in (b"\r\n", b"\n"):
-            break
-
-        header_text = header_line.decode("utf-8").strip()
-        if header_text.lower().startswith("content-length:"):
-            content_length = int(header_text.split(":", 1)[1].strip())
-
-    if content_length is None:
+    """MCP stdio 的每行都是一条完整的 JSON-RPC 消息。"""
+    line = sys.stdin.buffer.readline()
+    if not line:
         return None
-
-    body = sys.stdin.buffer.read(content_length)
-    if not body:
-        return None
-    return json.loads(body.decode("utf-8"))
+    return json.loads(line)
 
 
 def write_mcp_message(message: Dict[str, object]) -> None:
-    """输出一条 MCP 消息"""
     payload = json.dumps(message, ensure_ascii=False).encode("utf-8")
-    sys.stdout.buffer.write(f"Content-Length: {len(payload)}\r\n\r\n".encode("utf-8"))
-    sys.stdout.buffer.write(payload)
+    sys.stdout.buffer.write(payload + b"\n")
     sys.stdout.buffer.flush()
 
 

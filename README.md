@@ -1,76 +1,57 @@
 # Codex Plugins
 
-个人 Codex 插件集合，用于保存可复用的插件代码、marketplace 元数据、Skill、MCP 服务、脚本和安全的示例配置。
+这个仓库提供两个 [Agent Plugins 1.0](https://agent-plugins.org/specification) 插件。每个插件都包含一个 Skill 和一个通过标准输入输出通信的 Python MCP 服务，也支持单独从命令行运行。
 
-真实环境配置、账号密码、token、缓存内容不提交到 Git，只保留在本机。
+| 插件 | 用途 | MCP 工具 |
+| --- | --- | --- |
+| [ELK 日志查询](plugins/elk-log-query/skills/elk-log-query/SKILL.md) | 按服务、关键字、traceId 和时间范围查询 Elasticsearch，支持 Kibana 代理 | `query_elk_logs` |
+| [MySQL 数据查询](plugins/mysql-query/skills/mysql-query/SKILL.md) | 查看环境、查询数据和表结构，示例配置默认只读 | `list_mysql_environments`、`query_mysql` |
 
-## 插件列表
+## 安装
 
-- `elk-log-query`：按服务名、关键字、traceId、时间范围和环境查询 ELK 或 Elasticsearch 日志
-- `mysql-query`：按环境执行只读 MySQL 查询
-
-## 仓库结构
-
-```text
-.agents/plugins/marketplace.json
-plugins/<plugin-name>/.codex-plugin/plugin.json
-plugins/<plugin-name>/.mcp.json
-plugins/<plugin-name>/configs/*.example.json
-plugins/<plugin-name>/skills/
-plugins/<plugin-name>/scripts/
-```
-
-marketplace 中的插件路径保持相对仓库根目录：
-
-```json
-{
-  "source": {
-    "source": "local",
-    "path": "./plugins/<plugin-name>"
-  }
-}
-```
-
-## 本地使用
-
-克隆仓库：
+需要支持 Agent Plugins 1.0 的 Codex 和 Python 3。MySQL 查询还需要在运行插件的 Python 环境中安装 PyMySQL。
 
 ```bash
-git clone <repo-url>
-cd codex-plugins
+python3 -m pip install PyMySQL
+codex plugin marketplace add yinzhijun-cn/codex-plugins
+codex plugin add elk-log-query@local_plugins
+codex plugin add mysql-query@local_plugins
 ```
 
-在 Codex 中添加这组插件时，使用下面的 marketplace 文件：
+只安装 ELK 时可以省略 MySQL 的依赖和安装命令。市场名为 `local_plugins`。本地开发时，可在仓库根目录使用 `codex plugin marketplace add "$PWD"` 注册本地源码。
 
-```text
-.agents/plugins/marketplace.json
-```
+## 配置
 
-## 环境配置
-
-仓库只提交示例配置。首次使用前复制 example 文件，再填写本机真实配置：
+Codex 为每个插件分配独立的 `PLUGIN_DATA` 目录。用以下命令查看各自的数据目录。
 
 ```bash
-cp plugins/elk-log-query/configs/environments.example.json \
-  plugins/elk-log-query/configs/environments.json
-
-cp plugins/mysql-query/configs/environments.example.json \
-  plugins/mysql-query/configs/environments.json
+codex mcp list --json | python3 -c '
+import json, sys
+for server in json.load(sys.stdin):
+    if server["name"] in {"elk-log-query", "mysql-query"}:
+        env = server["transport"].get("env") or {}
+        print(server["name"], env.get("PLUGIN_DATA") or "请检查同名 MCP 注册")
+'
 ```
 
-以下本地文件已被 `.gitignore` 忽略：
+在各自的数据目录中创建 `configs/`，把对应的示例另存为 `configs/environments.json` 并填写本机连接信息。
 
-```gitignore
-plugins/*/configs/environments.json
-plugins/*/cache/
-*.local.json
+- [ELK 示例](plugins/elk-log-query/configs/environments.example.json) 包含服务地址、访问模式、索引模式和超时时间。
+- [MySQL 示例](plugins/mysql-query/configs/environments.example.json) 包含主机、端口、账号和默认数据库。建议使用只读数据库账号，并保持 `allowWrite` 为 `false`。
+
+两个 MCP 服务均默认使用 `dev01`。生产查询需显式指定环境。真实配置文件可能含明文密码，请限制文件读取权限，避免提交连接信息、令牌或查询结果。
+
+## 从 0.1.0 升级
+
+升级前先保留旧插件目录中的 `configs/environments.json`。升级后把它复制到对应的 `PLUGIN_DATA/configs/`，核对环境名称和默认值。若曾在 Codex 配置中手动注册同名 MCP 服务，请移除重复注册，重新加载后再检查上面的目录输出。
+
+## 本地开发
+
+市场清单位于 `.agents/plugins/marketplace.json`。每个插件根目录下的 `plugin.json` 定义插件元数据，`mcp.json` 指向 `scripts/` 中的服务入口，`skills/` 保存使用说明。
+
+CLI 读取 `PLUGIN_DATA` 指定的配置目录。未设置时，它从对应插件根目录下的 `configs/` 读取配置。以下命令可在仓库根目录检查入口，无需连接数据库或日志服务。
+
+```bash
+python3 plugins/mysql-query/scripts/query_mysql.py --cli --help
+python3 plugins/elk-log-query/scripts/query_elk_logs.py --cli --help
 ```
-
-## 维护约定
-
-- 只提交 example 配置，不提交真实 host、账号、密码、token 或内部缓存内容
-- 插件 manifest 固定放在 `plugins/<plugin-name>/.codex-plugin/plugin.json`
-- `.agents/plugins/marketplace.json` 中的 `source.path` 必须相对仓库根目录
-- 每个插件的脚本优先放在各自的 `scripts/` 目录下，保持职责清晰
-- 推送前校验 JSON 文件，避免 marketplace 或插件 manifest 失效
-

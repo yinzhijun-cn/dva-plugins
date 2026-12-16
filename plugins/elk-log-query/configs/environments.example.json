@@ -1,6 +1,6 @@
 {
   "environments": {
-    "dev": {
+    "dev01": {
       "baseUrl": "http://127.0.0.1:5601",
       "accessMode": "kibana_proxy",
       "kibanaProxyPath": "/api/console/proxy",

@@ -14,9 +14,15 @@ metadata:
 - 按订单号、业务号、主键等条件核对数据
 - 查询后总结关键字段、异常数据和下一步排查方向
 
+## 调用方式
+
+用 `query_mysql` 执行查询，用 `list_mysql_environments` 查看可用环境。
+
+命令行示例从插件根目录执行。与 MCP 共用配置时，先将 `PLUGIN_DATA` 设为该插件的数据目录。单独运行脚本且未设置该变量时，脚本使用插件根目录。
+
 ## 前置条件
 
-- 已在 `configs/environments.json` 中配置好各环境的 MySQL 地址、账号和默认库
+- 已在 `$PLUGIN_DATA/configs/environments.json` 中配置好各环境的 MySQL 地址、账号和默认库
 - 如果不显式传 `environment`，脚本会读取 `MYSQL_QUERY_DEFAULT_ENVIRONMENT`
 - 当前脚本使用 `PyMySQL` 连接 MySQL，本机未安装时默认提示手动安装：`python3 -m pip install PyMySQL`
 - 如需自动安装依赖，可在 CLI 传 `--auto-install-deps`，MCP 调用传 `autoInstallDeps: true`，或配置 `MYSQL_QUERY_AUTO_INSTALL_DEPS=true`
@@ -45,12 +51,12 @@ metadata:
 
 ### 第三步
 
-用下面的命令调用脚本：
+以下为命令行示例。
 
 ```bash
-python3 ./plugins/mysql-query/scripts/query_mysql.py \
+python3 ./scripts/query_mysql.py \
   --cli \
-  --environment dev \
+  --environment dev01 \
   --sql "SHOW TABLES" \
   --limit 50
 ```
@@ -58,9 +64,9 @@ python3 ./plugins/mysql-query/scripts/query_mysql.py \
 首次运行且本机缺少 `PyMySQL` 时，可显式允许自动安装：
 
 ```bash
-python3 ./plugins/mysql-query/scripts/query_mysql.py \
+python3 ./scripts/query_mysql.py \
   --cli \
-  --environment dev \
+  --environment dev01 \
   --sql "SELECT 1 AS connection_ok" \
   --auto-install-deps
 ```
@@ -68,7 +74,7 @@ python3 ./plugins/mysql-query/scripts/query_mysql.py \
 按业务号查询：
 
 ```bash
-python3 ./plugins/mysql-query/scripts/query_mysql.py \
+python3 ./scripts/query_mysql.py \
   --cli \
   --environment test \
   --database app_order \
@@ -79,7 +85,7 @@ python3 ./plugins/mysql-query/scripts/query_mysql.py \
 列出环境：
 
 ```bash
-python3 ./plugins/mysql-query/scripts/query_mysql.py --cli --list-environments
+python3 ./scripts/query_mysql.py --cli --list-environments
 ```
 
 ## 输出要求

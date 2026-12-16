@@ -25,12 +25,11 @@ DEFAULT_CONNECT_TIMEOUT_SECONDS = 10
 DEFAULT_READ_TIMEOUT_SECONDS = 30
 DEFAULT_DEPENDENCY_INSTALL_TIMEOUT_SECONDS = 120
 SERVER_NAME = "mysql-query"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 TOOL_QUERY_NAME = "query_mysql"
 TOOL_LIST_ENVIRONMENTS_NAME = "list_mysql_environments"
-SCRIPT_DIR = Path(__file__).resolve().parent
-PLUGIN_ROOT_DIR = SCRIPT_DIR.parent
-ENVIRONMENTS_FILE_PATH = PLUGIN_ROOT_DIR / "configs" / "environments.json"
+DATA_DIR = Path(os.environ.get("PLUGIN_DATA", Path(__file__).resolve().parent.parent))
+ENVIRONMENTS_FILE_PATH = DATA_DIR / "configs" / "environments.json"
 READONLY_SQL_PREFIXES = {"SELECT", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "WITH"}
 WRITE_KEYWORDS = {
     "INSERT", "UPDATE", "DELETE", "REPLACE", "CREATE", "ALTER", "DROP", "TRUNCATE",
@@ -644,35 +643,22 @@ def build_error_response(request_id: object, code: int, message: str) -> Dict[st
 
 def build_tool_error_response(request_id: object, message: str) -> Dict[str, object]:
     """构建 MCP 工具错误响应"""
-    return build_tool_text_response(request_id, message)
+    response = build_tool_text_response(request_id, message)
+    response["result"]["isError"] = True
+    return response
 
 
 def read_mcp_message() -> Optional[Dict[str, object]]:
-    """读取一条 MCP 消息"""
-    headers: Dict[str, str] = {}
-    while True:
-        line = sys.stdin.buffer.readline()
-        if not line:
-            return None
-        stripped = line.decode("utf-8").strip()
-        if not stripped:
-            break
-        if ":" in stripped:
-            key, value = stripped.split(":", 1)
-            headers[key.lower()] = value.strip()
-
-    length_text = headers.get("content-length")
-    if not length_text or not length_text.isdigit():
+    """MCP stdio 的每行都是一条完整的 JSON-RPC 消息。"""
+    line = sys.stdin.buffer.readline()
+    if not line:
         return None
-    payload = sys.stdin.buffer.read(int(length_text))
-    return json.loads(payload.decode("utf-8"))
+    return json.loads(line)
 
 
 def write_mcp_message(message: Dict[str, object]) -> None:
-    """写出一条 MCP 消息"""
     payload = json.dumps(message, ensure_ascii=False).encode("utf-8")
-    sys.stdout.buffer.write(f"Content-Length: {len(payload)}\r\n\r\n".encode("utf-8"))
-    sys.stdout.buffer.write(payload)
+    sys.stdout.buffer.write(payload + b"\n")
     sys.stdout.buffer.flush()
 
 

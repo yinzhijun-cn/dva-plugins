@@ -3,6 +3,10 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
-plugins/*/configs/environments.json
+plugins/*/configs/*.json
+!plugins/*/configs/*.example.json
 plugins/*/cache/
 *.local.json
+.env
+.env.*
+!.env.example

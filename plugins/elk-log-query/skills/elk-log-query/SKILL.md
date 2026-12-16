@@ -14,9 +14,15 @@ metadata:
 - 按订单号、运单号、业务号等关键字定位相关日志
 - 对查询结果做归纳，总结报错原因、触发条件和影响范围
 
+## 调用方式
+
+调用 `query_elk_logs` 查询日志。MCP 参数 `traceId` 对应命令行的 `--trace-id`。
+
+命令行示例从插件根目录执行。与 MCP 共用配置时，先将 `PLUGIN_DATA` 设为该插件的数据目录。单独运行脚本且未设置该变量时，脚本使用插件根目录。
+
 ## 前置条件
 
-- 已在 `configs/environments.json` 中配置好各环境的 ELK 地址、账号和索引模式
+- 已在 `$PLUGIN_DATA/configs/environments.json` 中配置好各环境的 ELK 地址、账号和索引模式
 - 如果环境入口是 Kibana 而不是 Elasticsearch，可将 `accessMode` 配成 `kibana_proxy`，并通过 `kibanaProxyPath` 指定代理路径
 - 如果不显式传 `environment`，脚本会读取 `ELK_DEFAULT_ENVIRONMENT` 作为默认环境
 - 如果某些环境无需认证，可将对应环境的 `username`、`password` 留空
@@ -44,10 +50,10 @@ metadata:
 
 ### 第三步
 
-用下面的命令调用脚本：
+以下为命令行示例。
 
 ```bash
-python3 ./plugins/elk-log-query/scripts/query_elk_logs.py \
+python3 ./scripts/query_elk_logs.py \
   --cli \
   --environment dev01 \
   --service order-service \
@@ -59,7 +65,7 @@ python3 ./plugins/elk-log-query/scripts/query_elk_logs.py \
 按 `traceId` 查询：
 
 ```bash
-python3 ./plugins/elk-log-query/scripts/query_elk_logs.py \
+python3 ./scripts/query_elk_logs.py \
   --cli \
   --environment test02 \
   --trace-id TRACE_ID \
@@ -70,7 +76,7 @@ python3 ./plugins/elk-log-query/scripts/query_elk_logs.py \
 按订单号查询：
 
 ```bash
-python3 ./plugins/elk-log-query/scripts/query_elk_logs.py \
+python3 ./scripts/query_elk_logs.py \
   --cli \
   --environment prod \
   --keyword ORDER_NO \
