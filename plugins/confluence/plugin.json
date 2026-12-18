@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "confluence",
+  "version": "0.1.0",
+  "description": "只读查询私有部署的 Confluence 文档，适配 Confluence Server 7.0.1",
+  "author": {
+    "name": "zero"
+  },
+  "repository": "https://github.com/yinzhijun-cn/dva-plugins",
+  "license": "MIT",
+  "keywords": ["confluence", "cql", "wiki", "markdown"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Confluence 文档",
+        "shortDescription": "搜索私有 Confluence 并读取页面、目录和附件列表",
+        "longDescription": "通过 Confluence Server REST API 搜索关键词或执行 CQL，按 ID 或站内链接读取页面正文、版本和目录，列出空间、子页面及附件。支持多环境配置。",
+        "developerName": "zero",
+        "category": "Productivity",
+        "capabilities": ["Interactive", "Read"],
+        "defaultPrompt": [
+          "在 Confluence 中查找和订单支付相关的文档",
+          "列出我能访问的 Confluence 空间",
+          "读取这个 Confluence 页面的正文并列出它的子页面"
+        ],
+        "brandColor": "#0052CC",
+        "screenshots": []
+      }
+    }
+  }
+}

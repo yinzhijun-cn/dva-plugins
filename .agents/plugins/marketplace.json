@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "elk-log-query",
+      "name": "elk",
       "source": {
         "source": "local",
-        "path": "./plugins/elk-log-query"
+        "path": "./plugins/elk"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -17,10 +17,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "mysql-query",
+      "name": "mysql",
       "source": {
         "source": "local",
-        "path": "./plugins/mysql-query"
+        "path": "./plugins/mysql"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -41,10 +41,10 @@
       "category": "Productivity"
     },
     {
-      "name": "confluence-query",
+      "name": "confluence",
       "source": {
         "source": "local",
-        "path": "./plugins/confluence-query"
+        "path": "./plugins/confluence"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -53,10 +53,10 @@
       "category": "Productivity"
     },
     {
-      "name": "jira-query",
+      "name": "jira",
       "source": {
         "source": "local",
-        "path": "./plugins/jira-query"
+        "path": "./plugins/jira"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -65,10 +65,10 @@
       "category": "Productivity"
     },
     {
-      "name": "jenkins-query",
+      "name": "jenkins",
       "source": {
         "source": "local",
-        "path": "./plugins/jenkins-query"
+        "path": "./plugins/jenkins"
       },
       "policy": {
         "installation": "AVAILABLE",

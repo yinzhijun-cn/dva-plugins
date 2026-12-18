@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "confluence": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["${PLUGIN_ROOT}/scripts/query_confluence.py"],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

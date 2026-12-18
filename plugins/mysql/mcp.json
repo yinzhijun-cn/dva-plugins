@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "mysql": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/query_mysql.py"
+      ],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "MYSQL_QUERY_DEFAULT_ENVIRONMENT": "dev01",
+        "MYSQL_QUERY_DEFAULT_LIMIT": "100",
+        "MYSQL_QUERY_AUTO_INSTALL_DEPS": "false"
+      }
+    }
+  }
+}
