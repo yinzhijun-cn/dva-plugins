@@ -1,4 +1,4 @@
-"""Jenkins 的只读 REST 客户端。只访问本机配置的站点。"""
+"""Jenkins REST 客户端。只访问本机配置的站点。"""
 
 import base64
 import http.client
@@ -9,19 +9,17 @@ import re
 import socket
 import ssl
 from collections import deque
+from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
+from jenkins_request import MAX_BYTES, READ, QueryError, endpoint, payload, result
+
 DATA_DIR = Path(os.environ.get("PLUGIN_DATA", Path(__file__).resolve().parents[1]))
 CONFIG = DATA_DIR / "configs" / "environments.json"
-MAX_BYTES = 32 * 1024 * 1024
 
 BUILD = re.compile(r"[1-9][0-9]{0,9}|last(?:Build|FailedBuild|SuccessfulBuild|CompletedBuild)")
 SUMMARY = "number,building,result,timestamp,duration"
-
-
-class QueryError(ValueError):
-    """可安全返回给 CLI 和 MCP 调用方的诊断。"""
 
 
 def load_environment(environment, job=""):
@@ -109,41 +107,101 @@ class Jenkins:
             raise QueryError("defaultView 须为非空视图名")
         self.token, self.basic = credentials(config)
 
-    def get(self, path, tree=None):
-        mime = "application/json" if tree else "text/plain"
-        headers = {"Accept": mime}
+    def send(self, method, path, headers, data=None, limit=MAX_BYTES, output=None):
         if self.basic:
             headers["Authorization"] = "Basic " + self.basic
-        endpoint = path + ("/api/json?" + urlencode({"tree": tree}) if tree else "/consoleText")
         cls = http.client.HTTPSConnection if self.site.scheme == "https" else http.client.HTTPConnection
         conn = cls(self.site.hostname, self.site.port, timeout=self.timeout)
+        uncertain = "" if method in READ else "，操作结果未知，请核实后再决定是否重试"
         try:
-            conn.request("GET", self.site.path + endpoint, headers=headers)
+            kwargs = {} if data is None else {"body": data}
+            conn.request(method, self.site.path + path, headers=headers, **kwargs)
             response = conn.getresponse()
-            status = response.status
-            if status != 200:
-                hint = {
-                    401: "认证失败，请检查用户名和 API Token",
-                    403: "请检查 Overall/Read、Job/Read 及日志访问权限",
-                    404: "资源不可见或不存在，请检查部署前缀、任务路径和构建号",
-                    429: "请求过于频繁，请稍后再试",
-                }.get(status, "请检查服务状态")
-                if 300 <= status < 400:
-                    hint = "未跟随重定向，请检查 baseUrl 或 SSO 登录状态"
-                raise QueryError(f"Jenkins HTTP {status}，{hint}")
-            if response.headers.get_content_type() != mime:
-                raise QueryError(f"未收到 {mime}，请检查 baseUrl 或 SSO 登录状态")
-            raw = response.read(MAX_BYTES + 1)
-            if len(raw) > MAX_BYTES and tree:
-                raise QueryError("JSON 响应超过 32 MiB，请缩小查询范围")
+            if output is not None:
+                if not 200 <= response.status < 300:
+                    self.http_error(response.status)
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    output.write(chunk)
+                if response.length:
+                    raise QueryError("下载中断，请丢弃不完整的输出")
+                return response.status, response.headers, b""
+            raw = response.read(limit + 1)
+            if len(raw) <= limit and response.length:
+                raise QueryError("响应传输中断" + uncertain)
+            return response.status, response.headers, raw
         except (socket.timeout, TimeoutError):
-            raise QueryError(f"连接或读取超时（{self.timeout} 秒）")
+            raise QueryError(f"连接或读取超时（{self.timeout} 秒）" + uncertain)
         except ssl.SSLCertVerificationError:
             raise QueryError("TLS 证书验证失败，请检查主机名或配置受信任的 CA")
         except (OSError, http.client.HTTPException, UnicodeError) as exc:
-            raise QueryError(f"无法读取 Jenkins 响应（{type(exc).__name__}）")
+            raise QueryError(f"无法读取 Jenkins 响应（{type(exc).__name__}）" + uncertain)
         finally:
             conn.close()
+
+    def crumb(self):
+        # API Token 免 crumb。匿名 POST 在同一会话内使用 Jenkins 签发的 crumb。
+        status, headers, raw = self.send("GET", "/crumbIssuer/api/json", {"Accept": "application/json"}, limit=65536)
+        if status == 404:
+            return {}
+        if status != 200 or headers.get_content_type() != "application/json":
+            raise QueryError(f"无法获取 Jenkins crumb（HTTP {status}），请检查站点与认证")
+        try:
+            issuer = json.loads(raw)
+            field, crumb = issuer["crumbRequestField"], issuer["crumb"]
+            if (not re.fullmatch(r"[a-zA-Z0-9-]+", field) or not re.fullmatch(r"[!-~]+", crumb)
+                    or field.lower() in {"host", "authorization", "cookie", "content-length", "transfer-encoding"}):
+                raise ValueError
+            cookies = SimpleCookie()
+            for value in headers.get_all("Set-Cookie", []):
+                cookies.load(value)
+            auth = {field: crumb}
+            if cookies:
+                auth["Cookie"] = "; ".join(f"{k}={v.coded_value}" for k, v in cookies.items())
+            return auth
+        except (CookieError, TypeError, KeyError, ValueError):
+            raise QueryError("无效的 Jenkins crumb 或会话 Cookie")
+
+    def request(self, args, output=None):
+        method = args["method"]
+        path = endpoint(args["path"], args.get("query"))
+        headers, data = payload(args)
+        if method == "POST" and not self.basic:
+            headers.update(self.crumb())
+        limit = args.get("maxBytes", 65536)
+        status, meta, raw = self.send(method, path, headers, data, limit, output)
+        if status >= 400:
+            self.http_error(status)
+        return result(status, meta, raw, limit, args.get("encoding", "auto"))
+
+    @staticmethod
+    def http_error(status):
+        hint = {
+            400: "请检查参数或请求体",
+            401: "认证失败，请检查用户名和 API Token",
+            403: "请检查账号权限或 CSRF 配置",
+            404: "资源不可见或不存在，请检查部署前缀、路径、构建号或插件",
+            405: "接口不支持此 HTTP 方法",
+            409: "资源状态冲突",
+            415: "请检查 Content-Type 和请求体格式",
+            429: "请求过于频繁，请稍后再试",
+        }.get(status, "请检查服务状态，写操作应先核实结果")
+        if 300 <= status < 400:
+            hint = "未跟随重定向，请检查 baseUrl 或 SSO 登录状态"
+        raise QueryError(f"Jenkins HTTP {status}，{hint}")
+
+    def get(self, path, tree=None):
+        mime = "application/json" if tree else "text/plain"
+        path += "/api/json?" + urlencode({"tree": tree}) if tree else "/consoleText"
+        status, headers, raw = self.send("GET", path, {"Accept": mime})
+        if status != 200:
+            self.http_error(status)
+        if headers.get_content_type() != mime:
+            raise QueryError(f"未收到 {mime}，请检查 baseUrl 或 SSO 登录状态")
+        if len(raw) > MAX_BYTES and tree:
+            raise QueryError("JSON 响应超过 32 MiB，请缩小查询范围")
         if not tree:
             return raw
         try:
@@ -182,6 +240,13 @@ class Jenkins:
         return "".join("/job/" + segment(n) for n in names), build
 
     def query(self, action, args):
+        if action == "queue":
+            fields = "id,why,blocked,stuck,inQueueSince,cancelled,task[name,url],executable[number,url]"
+            if "queueId" in args:
+                return self.get(f"/queue/item/{args['queueId']}", fields)
+            return self.get("/queue", f"items[{fields}]")
+        if action == "cancel":
+            return self.request(dict(method="POST", path="/queue/cancelItem", query={"id": args["queueId"]}))
         start, limit = args.get("start", 0), args.get("limit", 10)
         if action == "jobs":
             path, number = self.job_path(args["folder"]) if "folder" in args else ("", None)
@@ -199,6 +264,20 @@ class Jenkins:
                         nextStart=start + limit if len(rows) > start + limit else None)
 
         path, linked = self.job_path(args["job"])
+        if action == "trigger":
+            if linked:
+                raise QueryError("触发新构建请使用任务名或任务 URL")
+            request = dict(method="POST", path=path + "/build")
+            if "parameters" in args:
+                request.update(path=path + "/buildWithParameters", form=args["parameters"])
+            if "delay" in args:
+                request["query"] = {"delay": str(args["delay"]) + "sec"}
+            return self.request(request)
+        if action == "stop":
+            number = args.get("build", linked)
+            if not number or not re.fullmatch(r"[1-9][0-9]{0,9}", number) or (linked and number != linked):
+                raise QueryError("停止构建须提供明确且一致的数字构建号")
+            return self.request(dict(method="POST", path=path + "/" + number + "/stop"))
         if action == "builds":
             tree = f"builds[{SUMMARY}]{{{start},{start + limit + 1}}}"
             rows = self.get(path, tree)["builds"]

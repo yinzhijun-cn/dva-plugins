@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "jenkins-query",
-  "version": "0.1.0",
-  "description": "只读查询 Jenkins 任务、构建和控制台日志，定位打包失败原因",
+  "version": "0.2.0",
+  "description": "调用 Jenkins 核心和插件的 HTTP API，管理任务、队列、构建与制品",
   "author": {
     "name": "zero"
   },
@@ -12,16 +12,16 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Jenkins 构建诊断",
-        "shortDescription": "查询构建记录，从控制台日志定位打包失败原因",
-        "longDescription": "按文件夹、任务名或构建链接查询 Jenkins，核对构建状态、Git 修订和测试计数，提取错误上下文并对比成功构建。只读访问本机配置的站点。",
+        "displayName": "Jenkins",
+        "shortDescription": "管理任务、触发构建、分析日志并调用 Jenkins API",
+        "longDescription": "通过已配置的 Jenkins 站点查询任务和日志、触发构建、跟踪队列、取消排队或停止构建。通用 HTTP 工具支持任务配置、节点、视图、制品和已安装插件的接口，操作受 Jenkins 权限控制。",
         "developerName": "zero",
         "category": "Developer Tools",
-        "capabilities": ["Interactive", "Read"],
+        "capabilities": ["Interactive", "Read", "Write"],
         "defaultPrompt": [
           "帮我定位 Jenkins 最近一次打包失败的原因",
-          "分析这个 Jenkins 构建链接，给出首个报错和修复建议",
-          "对比这个任务最近的失败构建和成功构建"
+          "按我指定的分支触发 Jenkins 构建并跟踪结果",
+          "查看 Jenkins 当前队列和节点状态"
         ],
         "brandColor": "#B42332",
         "screenshots": []
