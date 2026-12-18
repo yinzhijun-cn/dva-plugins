@@ -1,0 +1,12 @@
+{
+  "defaultEnvironment": "company",
+  "environments": {
+    "company": {
+      "baseUrl": "https://wiki.example.com/confluence",
+      "authType": "basic",
+      "username": "",
+      "passwordEnv": "CONFLUENCE_PASSWORD",
+      "timeoutSeconds": 20
+    }
+  }
+}
