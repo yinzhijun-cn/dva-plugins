@@ -1,0 +1,12 @@
+{
+  "defaultEnvironment": "company",
+  "environments": {
+    "company": {
+      "baseUrl": "https://jira.example.com/jira",
+      "authType": "basic",
+      "username": "",
+      "passwordEnv": "JIRA_PASSWORD",
+      "timeoutSeconds": 20
+    }
+  }
+}

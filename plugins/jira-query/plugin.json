@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jira-query",
+  "version": "0.1.0",
+  "description": "通过 Jira Server / Data Center REST API v2 只读检索工单、评论和变更历史",
+  "author": {
+    "name": "zero"
+  },
+  "repository": "https://github.com/yinzhijun-cn/dva-plugins",
+  "license": "MIT",
+  "keywords": ["jira", "jql", "issue", "server", "data-center"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Jira 工单查询",
+        "shortDescription": "搜索私有 Jira 工单、评论、变更历史与关联文档",
+        "longDescription": "按关键词或 JQL 检索工单，按编号或站内 URL 读取详情、评论、变更历史和外部链接。支持查询可见项目、自定义字段和当前用户。只读访问私有部署的 Jira。",
+        "developerName": "zero",
+        "category": "Productivity",
+        "capabilities": ["Interactive", "Read"],
+        "defaultPrompt": [
+          "查询 Jira 中分配给我且尚未解决的工单",
+          "汇总这条 Jira 工单的评论和状态变更",
+          "查找 Jira 中与支付相关的需求及其关联文档"
+        ],
+        "brandColor": "#0052CC",
+        "screenshots": []
+      }
+    }
+  }
+}
