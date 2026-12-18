@@ -1,0 +1,17 @@
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "algorithm": "aes-128-cbc",
+      "keyEnv": "DATA_CRYPTO_DEV_KEY",
+      "ivEnv": "DATA_CRYPTO_DEV_IV",
+      "encoding": "utf-8"
+    },
+    "prod": {
+      "algorithm": "aes-128-cbc",
+      "keyEnv": "DATA_CRYPTO_PROD_KEY",
+      "ivEnv": "DATA_CRYPTO_PROD_IV",
+      "encoding": "utf-8"
+    }
+  }
+}

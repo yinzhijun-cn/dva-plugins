@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "data-crypto",
+  "version": "0.2.0",
+  "description": "数据加解密工具，支持按环境配置 AES key 和 IV",
+  "author": {
+    "name": "zero"
+  },
+  "repository": "https://github.com/yinzhijun-cn/dva-plugins",
+  "license": "MIT",
+  "keywords": [
+    "crypto",
+    "aes",
+    "mysql"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "数据加解密",
+        "shortDescription": "按环境执行 AES 加解密",
+        "longDescription": "提供与 MySQL AES_ENCRYPT/AES_DECRYPT 示例等效的数据加解密能力，支持多环境 key/IV 配置，并通过环境变量读取敏感值",
+        "developerName": "zero",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive",
+          "Read"
+        ],
+        "defaultPrompt": [
+          "使用 dev 环境加密手机号",
+          "使用 prod 环境解密十六进制密文",
+          "列出数据加解密环境"
+        ],
+        "brandColor": "#0F766E",
+        "screenshots": []
+      }
+    }
+  }
+}
