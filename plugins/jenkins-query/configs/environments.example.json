@@ -1,0 +1,11 @@
+{
+  "defaultEnvironment": "company",
+  "environments": {
+    "company": {
+      "baseUrl": "https://jenkins.example.com/jenkins",
+      "username": "",
+      "apiTokenEnv": "JENKINS_API_TOKEN",
+      "timeoutSeconds": 20
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jenkins-query",
+  "version": "0.1.0",
+  "description": "只读查询 Jenkins 任务、构建和控制台日志，定位打包失败原因",
+  "author": {
+    "name": "zero"
+  },
+  "repository": "https://github.com/yinzhijun-cn/dva-plugins",
+  "license": "MIT",
+  "keywords": ["jenkins", "build", "ci", "pipeline", "logs"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Jenkins 构建诊断",
+        "shortDescription": "查询构建记录，从控制台日志定位打包失败原因",
+        "longDescription": "按文件夹、任务名或构建链接查询 Jenkins，核对构建状态、Git 修订和测试计数，提取错误上下文并对比成功构建。只读访问本机配置的站点。",
+        "developerName": "zero",
+        "category": "Developer Tools",
+        "capabilities": ["Interactive", "Read"],
+        "defaultPrompt": [
+          "帮我定位 Jenkins 最近一次打包失败的原因",
+          "分析这个 Jenkins 构建链接，给出首个报错和修复建议",
+          "对比这个任务最近的失败构建和成功构建"
+        ],
+        "brandColor": "#B42332",
+        "screenshots": []
+      }
+    }
+  }
+}

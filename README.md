@@ -1,6 +1,6 @@
 # dva-plugins
 
-这个仓库提供五个 [Agent Plugins 1.0](https://agent-plugins.org/specification) 插件。每个插件都包含一个 Skill 和一个通过标准输入输出通信的 Python MCP 服务，也支持单独从命令行运行。
+这个仓库提供六个 [Agent Plugins 1.0](https://agent-plugins.org/specification) 插件。每个插件都包含一个 Skill 和一个通过标准输入输出通信的 Python MCP 服务，也支持单独从命令行运行。
 
 | 插件 | 用途 | MCP 工具 |
 | --- | --- | --- |
@@ -9,6 +9,7 @@
 | [数据加解密](plugins/data-crypto/skills/data-crypto/SKILL.md) | 按环境执行 AES-128-CBC 加解密 | `encrypt_data`、`decrypt_data`、`list_crypto_environments` |
 | [Confluence 文档查询](plugins/confluence-query/skills/confluence-query/SKILL.md) | 搜索私有 Confluence、读取文档、列出空间、子页面和附件 | `search_confluence`、`get_confluence_page`、`list_confluence_children`、`list_confluence_spaces`、`list_confluence_attachments` |
 | [Jira 工单查询](plugins/jira-query/skills/jira-query/SKILL.md) | 搜索私有 Jira，读取工单、评论、变更历史、项目、字段和关联链接 | `search_jira`、`get_jira_issue`、`list_jira_projects`、`list_jira_comments`、`get_jira_changelog`、`list_jira_fields`、`list_jira_remote_links`、`get_jira_myself` |
+| [Jenkins 构建诊断](plugins/jenkins-query/skills/jenkins-query/SKILL.md) | 按环境视图或构建链接定位打包失败，核对历史、Git 修订和控制台错误行 | `list_jenkins_jobs`、`list_jenkins_builds`、`get_jenkins_build`、`get_jenkins_log` |
 
 ## 安装
 
@@ -22,6 +23,7 @@ codex plugin add mysql-query@dva-plugins
 codex plugin add data-crypto@dva-plugins
 codex plugin add confluence-query@dva-plugins
 codex plugin add jira-query@dva-plugins
+codex plugin add jenkins-query@dva-plugins
 ```
 
 可按需安装插件及对应依赖。已注册 GitHub 市场的用户可先执行 `codex plugin marketplace upgrade dva-plugins`，再安装新插件。市场名为 `dva-plugins`。本地开发时，可在仓库根目录使用 `codex plugin marketplace add "$PWD"` 注册本地源码。
@@ -34,7 +36,7 @@ Codex 为每个插件分配独立的 `PLUGIN_DATA` 目录。用以下命令查�
 codex mcp list --json | python3 -c '
 import json, sys
 for server in json.load(sys.stdin):
-    if server["name"] in {"elk-log-query", "mysql-query", "data-crypto", "confluence-query", "jira-query"}:
+    if server["name"] in {"elk-log-query", "mysql-query", "data-crypto", "confluence-query", "jira-query", "jenkins-query"}:
         env = server["transport"].get("env") or {}
         print(server["name"], env.get("PLUGIN_DATA") or "请检查同名 MCP 注册")
 '
@@ -47,6 +49,7 @@ for server in json.load(sys.stdin):
 - [加解密示例](plugins/data-crypto/configs/environments.example.json) 默认使用 `dev`。请为 MCP 进程设置示例中指定的密钥和 IV 环境变量，二者按 UTF-8 编码后各为 16 字节。仅用于兼容已有固定 IV 的数据，避免用于新数据保护。
 - [Confluence 示例](plugins/confluence-query/configs/environments.example.json) 使用 Python 标准库，通过 [Confluence Server 7.0.1 REST API](https://docs.atlassian.com/ConfluenceServer/rest/7.0.1/) 只读查询。将 `baseUrl` 设为站点地址（含部署前缀），配置用户名和密码环境变量，优先使用 HTTPS。7.0.1 支持 Basic 或会话 Cookie，[PAT 从 7.9 起可用](https://confluence.atlassian.com/enterprise/using-personal-access-tokens-1026032365.html)。参见[认证、翻页和 CLI 示例](plugins/confluence-query/skills/confluence-query/SKILL.md)。
 - [Jira 示例](plugins/jira-query/configs/environments.example.json) 使用 Python 标准库，以 GET 方式调用 [Jira Server REST API v2](https://docs.atlassian.com/software/jira/docs/api/REST/8.0.0/)，已在 Jira Server 8.0.0 验证。填写 Jira 自己的站点地址（含部署前缀）与认证信息。可通过 `get_jira_myself` 核对身份。参见[认证、JQL 和 CLI 示例](plugins/jira-query/skills/jira-query/SKILL.md)。
+- [Jenkins 示例](plugins/jenkins-query/configs/environments.example.json) 使用 Python 标准库只读访问 [Remote Access API](https://www.jenkins.io/doc/book/using/remote-access-api/)，已在 Jenkins 2.554 验证。推荐 HTTPS、用户名和 API Token。匿名站点可配置 `"authType": "anonymous"`。多个环境共用站点时可分别设置 `defaultView`。参见[构建诊断、日志限制与 CLI 示例](plugins/jenkins-query/skills/jenkins-query/SKILL.md)。
 
 ELK 和 MySQL 默认使用 `dev01`。生产查询需显式指定环境。真实配置文件可能含明文密码，请限制文件读取权限，避免提交连接信息、令牌或查询结果。
 
@@ -66,4 +69,5 @@ python3 plugins/elk-log-query/scripts/query_elk_logs.py --cli --help
 python3 plugins/data-crypto/scripts/data_crypto.py --cli --help
 python3 plugins/confluence-query/scripts/query_confluence.py --cli --help
 python3 plugins/jira-query/scripts/query_jira.py --cli --help
+python3 plugins/jenkins-query/scripts/query_jenkins.py --cli --help
 ```
