@@ -1,7 +1,7 @@
 {
-  "name": "local_plugins",
+  "name": "dva-plugins",
   "interface": {
-    "displayName": "Local Plugins"
+    "displayName": "dva-plugins"
   },
   "plugins": [
     {

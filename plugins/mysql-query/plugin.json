@@ -7,7 +7,7 @@
     "name": "zero"
   },
   "homepage": "https://www.mysql.com/",
-  "repository": "https://github.com/yinzhijun-cn/codex-plugins",
+  "repository": "https://github.com/yinzhijun-cn/dva-plugins",
   "license": "MIT",
   "keywords": [
     "mysql",

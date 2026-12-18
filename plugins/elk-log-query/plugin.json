@@ -7,7 +7,7 @@
     "name": "zero"
   },
   "homepage": "https://www.elastic.co/elastic-stack",
-  "repository": "https://github.com/yinzhijun-cn/codex-plugins",
+  "repository": "https://github.com/yinzhijun-cn/dva-plugins",
   "license": "MIT",
   "keywords": [
     "elk",

@@ -1,4 +1,4 @@
-# Codex Plugins
+# dva-plugins
 
 这个仓库提供两个 [Agent Plugins 1.0](https://agent-plugins.org/specification) 插件。每个插件都包含一个 Skill 和一个通过标准输入输出通信的 Python MCP 服务，也支持单独从命令行运行。
 
@@ -13,12 +13,12 @@
 
 ```bash
 python3 -m pip install PyMySQL
-codex plugin marketplace add yinzhijun-cn/codex-plugins
-codex plugin add elk-log-query@local_plugins
-codex plugin add mysql-query@local_plugins
+codex plugin marketplace add yinzhijun-cn/dva-plugins
+codex plugin add elk-log-query@dva-plugins
+codex plugin add mysql-query@dva-plugins
 ```
 
-只安装 ELK 时可以省略 MySQL 的依赖和安装命令。市场名为 `local_plugins`。本地开发时，可在仓库根目录使用 `codex plugin marketplace add "$PWD"` 注册本地源码。
+只安装 ELK 时可以省略 MySQL 的依赖和安装命令。市场名为 `dva-plugins`。本地开发时，可在仓库根目录使用 `codex plugin marketplace add "$PWD"` 注册本地源码。
 
 ## 配置
 
